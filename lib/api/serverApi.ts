@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import api from "./api";
 import type { User } from "@/types/user";
+import type { Note, NoteTag } from "@/types/note";
 
 export const checkSession = async (cookieHeader?: string): Promise<boolean> => {
   const cookies = cookieHeader ?? (await getCookieHeader());
@@ -33,4 +34,47 @@ const getCookieHeader = async () => {
     .getAll()
     .map(({ name, value }) => `${name}=${value}`)
     .join("; ");
+};
+
+export const fetchNotes = async ({
+  page,
+  perPage,
+  search = "",
+  tag,
+}: {
+  page: number;
+  perPage: number;
+  search?: string;
+  tag?: NoteTag;
+}) => {
+  const cookieHeader = await getCookieHeader();
+
+  const response = await api.get<{
+    notes: Note[];
+    totalPages: number;
+  }>("/notes", {
+    params: {
+      page,
+      perPage,
+      search,
+      ...(tag ? { tag } : {}),
+    },
+    headers: {
+      Cookie: cookieHeader,
+    },
+  });
+
+  return response.data;
+};
+
+export const fetchNoteById = async (id: string): Promise<Note> => {
+  const cookieHeader = await getCookieHeader();
+
+  const response = await api.get<Note>(`/notes/${id}`, {
+    headers: {
+      Cookie: cookieHeader,
+    },
+  });
+
+  return response.data;
 };
