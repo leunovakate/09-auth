@@ -3,16 +3,14 @@ import api from "./api";
 import type { User } from "@/types/user";
 import type { Note, NoteTag } from "@/types/note";
 
-export const checkSession = async (cookieHeader?: string): Promise<boolean> => {
+export const checkSession = async (cookieHeader?: string) => {
   const cookies = cookieHeader ?? (await getCookieHeader());
 
-  const response = await api.get<{ success: boolean }>("/auth/session", {
+  return api.get<{ success: boolean }>("/auth/session", {
     headers: {
       Cookie: cookies,
     },
   });
-
-  return response.data.success;
 };
 
 export const getMe = async (): Promise<User> => {

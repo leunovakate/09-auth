@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
+import { checkSession } from "./lib/api/serverApi";
+import { parseSetCookie } from "cookie";
 
 const privateRoutes = ["/profile", "/notes"];
-
 const publicRoutes = ["/sign-in", "/sign-up"];
 
-export function proxy(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   const isPrivateRoute = privateRoutes.some(
@@ -22,17 +23,44 @@ export function proxy(request: NextRequest) {
   const accessToken = request.cookies.get("accessToken")?.value;
   const refreshToken = request.cookies.get("refreshToken")?.value;
 
-  const isAuthenticated = Boolean(accessToken || refreshToken);
+  let isAuthenticated = Boolean(accessToken);
+  let refreshedCookies: string[] = [];
+
+  if (!accessToken && refreshToken) {
+    try {
+      const response = await checkSession(request.cookies.toString());
+
+      isAuthenticated = response.data.success;
+
+      const setCookie = response.headers["set-cookie"];
+
+      if (setCookie) {
+        refreshedCookies = Array.isArray(setCookie) ? setCookie : [setCookie];
+      }
+    } catch {
+      isAuthenticated = false;
+    }
+  }
+
+  let nextResponse: NextResponse;
 
   if (isPrivateRoute && !isAuthenticated) {
-    return NextResponse.redirect(new URL("/sign-in", request.url));
+    nextResponse = NextResponse.redirect(new URL("/sign-in", request.url));
+  } else if (isPublicRoute && isAuthenticated) {
+    nextResponse = NextResponse.redirect(new URL("/profile", request.url));
+  } else {
+    nextResponse = NextResponse.next();
   }
 
-  if (isPublicRoute && isAuthenticated) {
-    return NextResponse.redirect(new URL("/profile", request.url));
+  for (const cookieStr of refreshedCookies) {
+    const parsed = parseSetCookie(cookieStr);
+
+    if (parsed.value) {
+      nextResponse.cookies.set(parsed.name, parsed.value, parsed);
+    }
   }
 
-  return NextResponse.next();
+  return nextResponse;
 }
 
 export const config = {
