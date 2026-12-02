@@ -58,8 +58,10 @@ export async function proxy(request: NextRequest) {
   for (const cookieStr of refreshedCookies) {
     const parsed = parseSetCookie(cookieStr);
 
-    if (parsed.value) {
-      nextResponse.cookies.set(parsed.name, parsed.value, parsed);
+    const { name, value, ...options } = parsed;
+
+    if (value) {
+      nextResponse.cookies.set(name, value, options);
     }
   }
 
