@@ -47,7 +47,7 @@ export async function proxy(request: NextRequest) {
   if (isPrivateRoute && !isAuthenticated) {
     nextResponse = NextResponse.redirect(new URL("/sign-in", request.url));
   } else if (isPublicRoute && isAuthenticated) {
-    nextResponse = NextResponse.redirect(new URL("/profile", request.url));
+    nextResponse = NextResponse.redirect(new URL("/", request.url));
   } else {
     nextResponse = NextResponse.next();
   }
