@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { cookies } from "next/headers";
 import { checkSession } from "./lib/api/serverApi";
 import { parseSetCookie } from "cookie";
 
@@ -20,15 +21,17 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
-  const accessToken = request.cookies.get("accessToken")?.value;
-  const refreshToken = request.cookies.get("refreshToken")?.value;
+  const cookieStore = await cookies();
+
+  const accessToken = cookieStore.get("accessToken")?.value;
+  const refreshToken = cookieStore.get("refreshToken")?.value;
 
   let isAuthenticated = Boolean(accessToken);
   let refreshedCookies: string[] = [];
 
   if (!accessToken && refreshToken) {
     try {
-      const response = await checkSession(request.cookies.toString());
+      const response = await checkSession(cookieStore.toString());
 
       isAuthenticated = response.data.success;
 
